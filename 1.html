@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>25 Ngày Nhặt Ánh Dương</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #fff9c4, #fce4ec);
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            text-align: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .screen {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        .active { display: block; }
+        .fade-out { animation: fadeOut 2s forwards; }
+        
+        button {
+            background-color: #ff8a80;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 10px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+        button:hover { background-color: #ff5252; }
+        input {
+            padding: 10px;
+            margin: 10px 0;
+            width: 80%;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+        }
+        
+        .media-placeholder {
+            width: 100%;
+            max-width: 400px;
+            height: 250px;
+            background-color: #eee;
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            margin: 10px auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #888;
+            overflow: hidden;
+        }
+        .media-placeholder img, .media-placeholder video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .bars-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .bar { width: 45%; background: #ddd; border-radius: 10px; height: 20px; overflow: hidden; position: relative;}
+        .fill-pos { background: #81c784; height: 100%; width: 0%; transition: 0.5s; }
+        .fill-neg { background: #e57373; height: 100%; width: 0%; transition: 0.5s; }
+
+        .audio-control {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #4fc3f7;
+            z-index: 999;
+        }
+        .audio-control:hover { background-color: #03a9f4; }
+
+        #prev-day-feedback {
+            background-color: #fff3e0;
+            border-left: 5px solid #ffb74d;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; display: none; } }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop>
+        <source src="link_nhac_nen_cua_ban.mp3" type="audio/mpeg">
+    </audio>
+    <button class="audio-control" onclick="toggleMusic()" id="music-btn">Bật nhạc 🎵</button>
+
+    <!-- 1. MÀN HÌNH CHÍNH -->
+    <div id="auth-screen" class="screen active">
+        <h1>25 Ngày Nhặt Ánh Dương</h1>
+        <h2>hình ảnh game được tạo bởi AI</h2>
+        <div class="media-placeholder">
+            <img src="biagem.png" alt="Ảnh bìa game" onerror="this.style.display='none'">
+            
+        </div>
+        <button onclick="startGame()">Vào chơi ngay</button>
+    </div>
+
+    <!-- 2. THIẾT LẬP NHÂN VẬT -->
+    <div id="setup-screen" class="screen">
+        <h2>Tạo nhân vật</h2>
+        <div id="char-image" class="media-placeholder">
+            <span>Ảnh nhân vật sẽ hiện ở đây</span>
+        </div>
+        <div>
+            <button onclick="selectGender('nam')">Nam </button>
+            <button onclick="selectGender('nữ')">Nữ </button>
+        </div>
+        <p id="gender-display">Chưa chọn giới tính</p>
+        <input type="number" id="birthYear" placeholder="Nhập năm sinh (VD: 2005)" min="1900" max="2026">
+        <input type="text" id="playerName" placeholder="Nhập tên của bạn">
+        <button onclick="submitSetup()">Tiếp tục</button>
+    </div>
+
+    <!-- 3. THƠ CẢM ƠN -->
+    <div id="poem-screen" class="screen">
+        <h3 id="poem-text" style="line-height: 1.6; color: #d81b60;"></h3>
+    </div>
+
+    <!-- KHẢO SÁT CÓ/KHÔNG CÓ CHỌN LỰA -->
+    <div id="survey-choice-screen" class="screen">
+        <h2>Bài Khảo Sát Tâm Lý Ngắn</h2>
+        <p id="survey-choice-text">Trước khi bắt đầu, ng dp có muốn thực hiện một bài test nhỏ về mức độ yêu bản thân để nhận quà ngẫu nhiên không?</p>
+        <button onclick="startSurvey()">Okiii luôn</button>
+        <button onclick="goToIntro()">Bỏ qua vào cốt truyện chính</button>
+    </div>
+
+    <!-- 4. KHẢO SÁT ĐẦU GAME & GACHA -->
+    <div id="question-screen" class="screen">
+        <h3 id="question-text"></h3>
+        <div id="answer-buttons">
+            <button onclick="answerInitQuestion(true)">Có</button>
+            <button onclick="answerInitQuestion(false)">Không</button>
+        </div>
+        <p id="feedback-text" style="display: none; color: #d81b60; margin-top: 20px;"></p>
+        <button id="next-q-btn" style="display: none;" onclick="nextInitQuestion()">Câu tiếp theo</button>
+    </div>
+
+    <div id="gacha-screen" class="screen">
+        <h2>Phần thưởng </h2>
+        <div class="media-placeholder">
+         <img src="ytho.png" alt="Hộp quà" width="100">
+           
+        </div>
+        <p id="gacha-result" style="font-weight: bold;"></p>
+        <p><i>(Vui lòng chụp lại phần thưởng và liên hệ ytho bằng cách quét QR ở trên để đổi thưởng)</i></p>
+        <button onclick="goToIntro()">Vào cốt truyện chính</button>
+    </div>
+
+    <!-- MÀN HÌNH CỐT TRUYỆN BAN ĐẦU (BI ĐÁT) -->
+    <div id="intro-screen" class="screen">
+        <h2 style="color: #c62828;">Ký Ức Đau Thương </h2>
+        <div class="media-placeholder">
+            <img src="1.png" alt="Quá khứ u tối" onerror="this.style.display='none'">
+         
+        </div>
+        <p id="intro-context" style="text-align: justify; line-height: 1.8; font-size: 16px;"></p>
+        <button onclick="startMainStory()">Bắt đầu đối mặt (Ngày 1)</button>
+    </div>
+
+    <!-- 5. CỐT TRUYỆN 25 NGÀY -->
+    <div id="story-screen" class="screen">
+        <div class="bars-container">
+            <div class="bar">
+                <div id="pos-bar" class="fill-pos"></div>
+                <span style="position: absolute; width: 100%; top: 0; left: 0;">Tích cực</span>
+            </div>
+            <div class="bar">
+                <div id="neg-bar" class="fill-neg"></div>
+                <span style="position: absolute; width: 100%; top: 0; left: 0;">Tiêu cực</span>
+            </div>
+        </div>
+
+        <h2 id="day-counter">Ngày 1/25</h2>
+        
+        <!-- Khu vực báo kết quả ngày hôm trước -->
+        <div id="prev-day-feedback" style="display: none;"></div>
+
+        <div class="media-placeholder" id="story-media-container"></div>
+
+        <p id="story-context" style="font-size: 18px; margin-bottom: 20px;"></p>
+
+        <div id="story-choices">
+            <button id="choice-a"></button><br>
+            <button id="choice-b"></button>
+        </div>
+    </div>
+
+    <!-- 6. KẾT CỤC VÀ CREDIT -->
+    <div id="ending-screen" class="screen">
+        <h1 id="ending-title"></h1>
+        <div class="media-placeholder" id="ending-media"></div>
+        <p id="ending-desc" style="font-size: 18px; line-height: 1.6;"></p>
+        <button onclick="showCredits()">Tiếp tục</button>
+    </div>
+
+    <div id="credits-screen" class="screen">
+        <h2 style="color: #d81b60;">Cảm ơn đã sử dụng dịch vụ của em ạaaa!</h2>
+        <p>Tác giả: Lâm Ngọc Ý Thơ</p>
+        <p>ý tưởng nhân vật: Phạm Gia Hân</p>
+        <p>Dù trong hoàn cảnh nào, hãy nhớ rằng bạn luôn xứng đáng được yêu thương.</p>
+     <div class="media-placeholder">
+            <img src="1.png" alt="Quá khứ u tối" onerror="this.style.display='none'">
+         
+        </div>
+        <p id="intro-context" style="text-align: justify; line-height: 1.8; font-size: 16px;"></p>
+        <br>
+        <button onclick="location.reload()">Chơi lại từ đầu</button>
+    </div>
+
+    <!-- ================= JAVASCRIPT ================= -->
+    <script>
+        let player = { gender: '', year: 0, name: '', pronoun: '', initYes: 0 };
+        let posPoints = 0; 
+        let negPoints = 0;
+        let currentInitQ = 0;
+        let currentDay = 0;
+        let isMusicPlaying = false;
+        let lastChoiceType = ''; // Lưu lựa chọn của ngày hôm trước
+
+        function toggleMusic() {
+            let music = document.getElementById('bg-music');
+            let btn = document.getElementById('music-btn');
+            if (isMusicPlaying) {
+                music.pause();
+                btn.innerText = "Bật nhạc 🎵";
+            } else {
+                music.play().catch(e => console.log("Cần tương tác trước khi phát nhạc"));
+                btn.innerText = "Tắt nhạc 🔇";
+            }
+            isMusicPlaying = !isMusicPlaying;
+        }
+
+        function show(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startGame() { show('setup-screen'); }
+
+        function selectGender(g) {
+            player.gender = g;
+            document.getElementById('gender-display').innerText = "Đã chọn giới tính: " + (g === 'nam' ? "Nam" : "Nữ");
+            let imgHtml = g === 'nam' ? '<img src="nam.png">' : '<img src="nu.png">';
+            document.getElementById('char-image').innerHTML = imgHtml;
+        }
+
+        function submitSetup() {
+            player.year = parseInt(document.getElementById('birthYear').value);
+            player.name = document.getElementById('playerName').value;
+            if (!player.gender || !player.year || !player.name) { alert("Nhập đủ thông tin nha!"); return; }
+
+            if (player.year < 2007) player.pronoun = (player.gender === 'nữ') ? 'chị' : 'anh';
+            else if (player.year === 2007) player.pronoun = 'bạn';
+            else player.pronoun = 'em';
+
+            document.getElementById('poem-text').innerText = `Thơ cảm ơn ${player.pronoun} ${player.name} đã dành thời gian cho trang web này ạ, tên của ${player.pronoun} đẹp lắm. Chúc ${player.pronoun} ${player.name} có trải nghiệm tốt nhất, luôn may mắn và bình an, hạnh phúc ạaa.`;
+            show('poem-screen');
+            setTimeout(() => {
+                document.getElementById('poem-screen').classList.add('fade-out');
+                setTimeout(() => { 
+                    document.getElementById('survey-choice-text').innerText = `Trước khi bắt đầu, ${player.pronoun} ${player.name} có muốn thực hiện một bài test nhỏ về mức độ yêu bản thân để nhận quà Gacha không nè?`;
+                    show('survey-choice-screen'); 
+                }, 2000);
+            }, 4000);
+        }
+
+        function startSurvey() { show('question-screen'); loadInitQ(); }
+
+        function goToIntro() {
+            let tragicText = `Từ lâu, cuộc sống của ${player.pronoun} ${player.name} đã không còn màu hồng. Áp lực kinh hoàng từ kỳ vọng của gia đình như những tảng đá đè nặng lên vai mỗi ngày, kèm theo đó là những lời chỉ trích, so sánh cay nghiệt từ người thân. Đau đớn hơn, những người từng thề thốt là bạn thân lại nhẫn tâm quay lưng, cô lập và thêu dệt những lời bôi nhọ sau lưng ${player.pronoun}. Sự kiệt quệ trong học tập, sự phản bội của lòng tin và nỗi cô đơn tột cùng đã đẩy ${player.pronoun} xuống vực thẳm. Đêm nào ${player.pronoun} cũng phải giam mình trong căn phòng tối tăm, khóc nghẹn nuốt ngược nước mắt vào trong. Căn bệnh tâm lý quái ác ấy cứ thế bén rễ, gặm nhấm linh hồn, khiến ${player.pronoun} mất hoàn toàn lý do để mỉm cười và phải chật vật sinh tồn từng ngày...`;
+            document.getElementById('intro-context').innerText = tragicText;
+            show('intro-screen');
+        }
+
+        /* --- PHẦN KHẢO SÁT ĐẦU GAME --- */
+        const initQs = [
+            "có yêu bản thân không?",
+            "sẽ mở lòng tâm sự với gia đình chứ?",
+            "có cảm thấy mình xứng đáng được yêu thương không?",
+            "khi mắc sai lầm, có tha thứ cho bản thân không?",
+            "có dành thời gian chăm sóc sức khỏe không?",
+            "có dám từ chối điều làm mình tổn thương không?",
+            "có tự hào về ít nhất một điểm tốt của mình không?"
+        ];
+
+        function loadInitQ() {
+            document.getElementById('feedback-text').style.display = 'none';
+            document.getElementById('next-q-btn').style.display = 'none';
+            document.getElementById('answer-buttons').style.display = 'block';
+            document.getElementById('question-text').innerText = `Câu ${currentInitQ + 1}: ${player.pronoun} ${player.name} ${initQs[currentInitQ]}`;
+        }
+
+        function answerInitQuestion(isYes) {
+            if (isYes) player.initYes++;
+            document.getElementById('answer-buttons').style.display = 'none';
+            let fb = document.getElementById('feedback-text');
+            fb.style.display = 'block';
+
+            if (currentInitQ === 0) {
+                fb.innerText = isYes 
+                    ? `Vậy thì tốt ròi, nhớ yêu bản thân nhiều hơn nữa nhaaa ${player.pronoun} ${player.name}.`
+                    : `Thật ra thì ${player.pronoun} ${player.name} rất giỏi, chỉ là đang tự ti quá thoiii, cố lên nha ${player.pronoun}, ${player.pronoun} xứng đáng được hạnh phúc!`;
+            } else {
+                fb.innerText = isYes ? "Vậy thì tốt ròii, hãy giữ tinh thần đó nhaaa!" : "Chúng ta cùng nhau cố gắng nhaaa !";
+            }
+            document.getElementById('next-q-btn').style.display = 'inline-block';
+        }
+
+        function nextInitQuestion() {
+            currentInitQ++;
+            if (currentInitQ < 7) loadInitQ();
+            else showGacha();
+        }
+
+        function showGacha() {
+            let reward = player.initYes <= 1 ? "Free 2 câu xem bài tây" : (player.initYes <= 4 ? "5 câu tarot web" : "3 câu tarot web");
+            document.getElementById('gacha-result').innerText = `${player.pronoun} đã trả lời "Có" ${player.initYes}/7 câu.\nPhần thưởng: ${reward}`;
+            show('gacha-screen');
+        }
+
+        /* --- CỐT TRUYỆN 25 NGÀY & HỆ THỐNG PHẢN HỒI --- */
+      
+        const storyData = [
+    { 
+        text: "Thuốc điều trị bắt đầu có tác dụng phụ. Bạn biến thành một thây ma vô hồn, tay chân run rẩy, nước dãi chảy ròng, trí nhớ suy giảm nặng nề. Cảm giác mình là một phế nhân thật kinh tởm.", 
+        pos: "Nghiến răng nuốt tiếp vốc thuốc dẫu biết mình sẽ lại trở thành một kẻ đần độn trước mặt mọi người", 
+        neg: "Vứt hết thuốc vào bồn cầu. Thà chịu đựng cơn hoảng loạn điên dại còn hơn sống như một cái xác không hồn", 
+        mediaType: "img", mediaSrc: "link_anh_ngay1.jpg", 
+        fbPos: "Việc chấp nhận làm 'phế nhân' hôm qua đã giúp hóa chất trong não bạn không bị đứt gãy đột ngột. Sự sống được giữ lại bằng một cái giá đắt. Tích cực tăng!", 
+        fbNeg: "Cú dừng thuốc đột ngột hôm qua gây hiệu ứng cai nghiện (withdrawal). Hôm nay não bạn co giật, ảo giác tàn phá mọi giác quan. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bạn quá kiệt sức nên đã lỡ một deadline cực kỳ quan trọng. Khách hàng/Sếp đang gọi điện thoại mắng chửi bạn là đồ vô trách nhiệm, lừa đảo.", 
+        pos: "Bắt máy, hạ mình xin lỗi, chấp nhận nghe họ sỉ nhục suốt 30 phút và nhận hậu quả bồi thường", 
+        neg: "Khóa máy, block số, giả vờ biến mất hoàn toàn để bảo vệ chút sĩ diện rách nát còn sót lại", 
+        mediaType: "img", mediaSrc: "link_anh_ngay2.jpg", 
+        fbPos: "Trận chửi rủa hôm qua làm bạn nhục nhã ê chề, nhưng nó đã cắt đứt hoàn toàn vòng lặp trốn tránh. Bạn không còn nợ ai lời giải thích nào. Tích cực tăng!", 
+        fbNeg: "Sự trốn chạy hôm qua biến bạn thành kẻ lừa đảo thật sự. Nỗi sợ bị bóc phốt hôm nay khiến bạn không dám bước chân ra đường. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Một người vô cùng tốt bụng, yêu thương bạn chân thành đang cố gắng kéo bạn ra khỏi vũng lầy. Nhưng ở bên họ, bạn thấy mình như một con ký sinh trùng hút cạn năng lượng của họ.", 
+        pos: "Lạnh lùng đẩy họ ra xa, nói những lời tuyệt tình nhất để họ ghét bạn và rời đi, bảo vệ họ khỏi sự độc hại của bạn", 
+        neg: "Bấu víu lấy họ, khóc lóc van xin họ đừng bỏ rơi bạn dẫu biết bạn đang kéo họ chết chìm cùng mình", 
+        mediaType: "img", mediaSrc: "link_anh_ngay3.jpg", 
+        fbPos: "Sự tuyệt tình hôm qua xé nát tim bạn thành trăm mảnh, nhưng bạn đã làm được một việc tử tế hiếm hoi: Giải thoát cho người mình thương. Tích cực tăng!", 
+        fbNeg: "Sự ích kỷ níu kéo hôm qua khiến họ hôm nay kiệt quệ và bắt đầu có dấu hiệu trầm cảm lây từ bạn. Bạn đang tạo ra một bi kịch kép. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Dạ dày cồn cào sau 3 ngày nhịn đói, trong túi không còn tiền. Bạn đi ngang qua một bãi rác và thấy một nửa ổ bánh mì ai đó ăn dở vứt trong hộp nilon.", 
+        pos: "Vứt bỏ toàn bộ nhân phẩm, lúi húi nhặt nửa ổ bánh mì đó lên nhai ngấu nghiến để dạ dày không bị thủng", 
+        neg: "Cười khẩy chua chát, thà chết đói trong sự kiêu hãnh còm cõi còn hơn sống như một con chó hoang", 
+        mediaType: "img", mediaSrc: "link_anh_ngay4.jpg", 
+        fbPos: "Miếng bánh mì bẩn hôm qua đã giữ cho tim bạn còn đập. Bạn nhận ra nhân phẩm không có nghĩa lý gì khi đứng trước cái chết. Tích cực tăng!", 
+        fbNeg: "Sự kiêu hãnh hão huyền hôm qua khiến hôm nay bạn ngất lịm đi vì hạ đường huyết, nội tạng bắt đầu suy kiệt. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bố mẹ gọi điện lên, khóc lóc than thở về việc bạn làm họ mất mặt với họ hàng thế nào khi bị đuổi học/thất nghiệp.", 
+        pos: "Chấp nhận tiếng bất hiếu, nói dập máy: 'Con xin lỗi, nhưng hiện tại con phải lo cho sự sống của con trước', rồi chặn số", 
+        neg: "Ngồi im nghe họ nhiếc móc, sau đó tự tát vào mặt mình liên tục để trừng phạt sự vô dụng của bản thân", 
+        mediaType: "img", mediaSrc: "link_anh_ngay5.jpg", 
+        fbPos: "Cú chặn số đầy tội lỗi hôm qua giúp bạn chặn được một nguồn độc hại, dẫu tiếng 'bất hiếu' sẽ dằn vặt bạn cả đời. Tích cực tăng!", 
+        fbNeg: "Trận tự hành hạ hôm qua khiến mặt bạn sưng vù, tâm trí bạn hoàn toàn tin rằng mình là rác rưởi không đáng sống. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Căn bệnh tâm lý khiến bạn không thể tắm rửa suốt 1 tháng. Bạn bốc mùi kinh khủng. Hôm nay bạn phải ra ngoài làm giấy tờ khẩn cấp.", 
+        pos: "Chấp nhận mang cơ thể bẩn thỉu, bốc mùi đó ra đường, chịu đựng ánh mắt bịt mũi, khinh bỉ của đám đông", 
+        neg: "Ở lỳ trong phòng, bỏ mặc giấy tờ, chấp nhận bị tước quyền lợi, cắt bảo hiểm hay phạt tiền", 
+        mediaType: "img", mediaSrc: "link_anh_ngay6.jpg", 
+        fbPos: "Sự nhục nhã giữa đám đông hôm qua đổi lại bằng việc bạn giữ được quyền lợi sống còn của mình. Bạn đã dám đối mặt với sự xấu xí của chính mình. Tích cực tăng!", 
+        fbNeg: "Sự trốn tránh hôm qua đẩy bạn vào bước đường cùng: Hôm nay bạn chính thức mất bảo hiểm/tiền bạc, đường sống thu hẹp lại. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Kẻ thù lớn nhất, kẻ từng hủy hoại cuộc đời bạn vô tình gặp tai nạn và nhờ bạn gọi cấp cứu. Trong thâm tâm, bạn muốn nó chết quách đi.", 
+        pos: "Gọi xe cấp cứu, cứu mạng kẻ thù, chấp nhận rằng mình vẫn là con người dẫu bên trong đã mục nát", 
+        neg: "Lạnh lùng quay lưng bước đi, bỏ mặc nó chết dần trong đau đớn để trả thù cho quá khứ", 
+        mediaType: "img", mediaSrc: "link_anh_ngay7.jpg", 
+        fbPos: "Cuộc gọi cấp cứu hôm qua không phải để cứu nó, mà để cứu lấy chút nhân tính cuối cùng của bạn khỏi sự tàn độc. Tích cực tăng!", 
+        fbNeg: "Sự trả thù hôm qua rất hả hê, nhưng hôm nay bàn tay bạn đã vấy máu. Bạn chính thức trở thành con quỷ mà bạn từng căm ghét. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bạn tìm thấy một cơ hội việc làm nhỏ nhưng công việc vô cùng thấp hèn, bị người đời coi khinh (ví dụ: cọ toilet công cộng).", 
+        pos: "Nộp đơn xin việc, chấp nhận cúi đầu dọn phân người khác để đổi lấy những đồng tiền sạch", 
+        neg: "Từ chối thẳng thừng, thà vay nợ app tín dụng đen chứ không đời nào chịu sự hạ nhục này", 
+        mediaType: "img", mediaSrc: "link_anh_ngay8.jpg", 
+        fbPos: "Mùi hôi thối của toilet hôm qua đã mang lại cho bạn bữa cơm nóng hôm nay. Lao động dưới đáy xã hội dạy bạn cách sinh tồn. Tích cực tăng!", 
+        fbNeg: "Sĩ diện rởm hôm qua khiến hôm nay bạn bị bọn giang hồ xiết nợ, dọa cắt gân. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Trong một cơn bốc đồng, bạn đã phá hoại tài sản/công sức của người bạn thân. Họ chưa biết bạn làm.", 
+        pos: "Đến trước mặt họ, quỳ xuống thú nhận sự ghen tị hèn hạ của mình, chấp nhận mất đi người bạn duy nhất", 
+        neg: "Im lặng, đổ tội cho một người khác để tẩy trắng bản thân và giữ lại tình bạn", 
+        mediaType: "img", mediaSrc: "link_anh_ngay9.jpg", 
+        fbPos: "Việc thú tội dẫu làm mất đi tình bạn, nhưng nó đã đập vỡ chiếc mặt nạ giả tạo. Hôm nay bạn cô độc, nhưng không còn nơm nớp lo sợ. Tích cực tăng!", 
+        fbNeg: "Sự dối trá hôm qua biến bạn thành kẻ đạo đức giả đê tiện. Bạn giữ được người bạn đó, nhưng sự cắn rứt ăn mòn bạn từng giây. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bạn vô tình lên cơn hoảng loạn (panic attack), khóc lóc điên cuồng, sùi bọt mép ngay giữa quán cafe đông người. Có người đang quay video bạn.", 
+        pos: "Kệ sự nhục nhã, nằm cuộn tròn dưới sàn bẩn, ôm đầu tự xoa dịu bản thân đến khi cơn điên qua đi dẫu bị bêu rếu", 
+        neg: "Vơ lấy con dao/ly thủy tinh trên bàn, đe dọa đâm chém đám đông nếu họ không ngừng quay phim", 
+        mediaType: "img", mediaSrc: "link_anh_ngay10.jpg", 
+        fbPos: "Đoạn video nhục nhã của bạn có thể lan truyền, nhưng việc nằm cuộn tròn hôm qua đã giúp màng nhĩ và não bộ bạn không bị đứt mạch máu. Tích cực tăng!", 
+        fbNeg: "Hành động bạo lực hôm qua khiến hôm nay bạn bị công an tạm giữ, bạn từ một bệnh nhân tâm lý trở thành tội phạm nguy hiểm. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bác sĩ trị liệu yêu cầu bạn phải kể lại toàn bộ chi tiết về lần bạn bị lạm dụng/bạo hành trong quá khứ để tìm gốc rễ bệnh.", 
+        pos: "Ói mửa, co giật, nhưng vẫn moi móc từng mảng ký ức kinh tởm nhất ra kể, sống lại cảm giác bị cưỡng ép một lần nữa", 
+        neg: "Bỏ về ngay lập tức, block luôn bác sĩ, chối bỏ sự thật rằng mình là nạn nhân", 
+        mediaType: "video", mediaSrc: "link_video_ngay11.mp4", 
+        fbPos: "Cơn ói mửa hôm qua đã đẩy cục máu độc ra ngoài. Đối diện với quá khứ tàn khốc là bước đầu tiên để không bị nó điều khiển nữa. Tích cực tăng!", 
+        fbNeg: "Cú quay lưng hôm qua đóng sập cánh cửa chữa lành. Ký ức đó hôm nay biến thành ác mộng bóp cổ bạn trong giấc ngủ. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Đêm nay, bạn thực sự đã tìm ra một cách tự sát hoàn hảo, không đau đớn và chắc chắn thành công. Mọi thứ đã sẵn sàng.", 
+        pos: "Lấy điện thoại, tự gọi cảnh sát 113 đến bắt chính mình vào trại thương điên để tước đi quyền tự sát", 
+        neg: "Nhắm mắt lại, mỉm cười thanh thản và tiến hành bước cuối cùng của kế hoạch", 
+        mediaType: "img", mediaSrc: "link_anh_ngay12.jpg", 
+        fbPos: "Sự nhục nhã khi bị còng tay đưa vào trại tâm thần đêm qua đã đổi lấy nhịp đập trái tim sáng nay. Bạn sống, dẫu trong sự cầm tù. Tích cực tăng!", 
+        fbNeg: "Hôm nay, bạn chỉ còn là một cái xác lạnh lẽo. Trò chơi kết thúc, bạn đầu hàng hoàn toàn trước vực thẳm. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Trong lúc quá túng quẫn, bạn thấy ví tiền của một người lạ rơi trên đường, bên trong có rất nhiều tiền đủ để bạn sống sót vài tháng.", 
+        pos: "Nhai lại vị đắng của sự đói khát, mang ví đến đồn công an nộp dẫu biết đêm nay mình sẽ lả đi vì đói", 
+        neg: "Rút sạch tiền, ném chiếc ví vào thùng rác. Xã hội này vốn đã đối xử tàn nhẫn với bạn, tại sao phải làm người tốt?", 
+        mediaType: "img", mediaSrc: "link_anh_ngay13.jpg", 
+        fbPos: "Quyết định không ăn cắp hôm qua giữ cho lương tâm bạn không bị vấy bẩn. Dù đói lả, bạn vẫn là một con người tử tế, không phải quỷ đói. Tích cực tăng!", 
+        fbNeg: "Số tiền ăn cắp hôm qua mua được bữa no, nhưng nó xác nhận bạn đã hoàn toàn thối nát từ nhân cách đến linh hồn. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Một kẻ từng bắt nạt bạn giờ đây bị bóc phốt trên mạng. Cư dân mạng đang hùa vào chửi rủa, dồn ép nó đến mức nó đăng status có ý định tự tử.", 
+        pos: "Im lặng, tắt mạng. Không cứu nhưng cũng không hùa theo ném đá. Để nhân quả tự vận hành", 
+        neg: "Dùng nick thật vào thả bình luận: 'Chết đi, loại như mày chết không ai tiếc', hả hê đẩy nó xuống vực", 
+        mediaType: "img", mediaSrc: "link_anh_ngay14.jpg", 
+        fbPos: "Sự im lặng lạnh lùng hôm qua giúp tay bạn không dính máu. Bạn từ chối tham gia vào vòng lặp bạo lực mạng. Tích cực tăng!", 
+        fbNeg: "Kẻ đó thực sự đã chết. Dòng bình luận hôm qua của bạn là nhát dao cuối cùng. Sự hả hê biến mất, thay vào đó là bản án lương tâm kinh hoàng. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Cảm giác vô cảm (Anhedonia) xâm chiếm hoàn toàn. Bạn không thấy buồn, không thấy vui, không thấy đau đớn, chỉ là một khoảng không vô tận. Thức ăn có vị như tro bụi.", 
+        pos: "Nhai phần cơm nhạt nhẽo như rơm rạ, nuốt từng miếng một cách máy móc như một cái máy rác chỉ để nạp calo", 
+        neg: "Ngừng ăn uống hoàn toàn. Tại sao phải đổ xăng vào một cỗ xe không còn muốn chạy nữa?", 
+        mediaType: "img", mediaSrc: "link_anh_ngay15.jpg", 
+        fbPos: "Sự nhai nuốt máy móc hôm qua không mang lại cảm giác gì, nhưng nó giữ cho các tế bào của bạn sống sót chờ ngày não bộ hồi phục. Tích cực tăng!", 
+        fbNeg: "Sự từ chối tiếp nạp hôm qua làm các cơ quan nội tạng hôm nay bắt đầu ăn mòn lẫn nhau. Bạn đang tự phân hủy lúc còn sống. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Người yêu cũ, người duy nhất bạn từng yêu sâu đậm, gửi thiệp cưới. Trái tim bạn như bị máy xay thịt nghiền nát.", 
+        pos: "Xé nát tấm thiệp, gào khóc điên cuồng trong phòng một mình, cho phép bản thân yếu đuối và vỡ nát", 
+        neg: "Trang điểm thật lộng lẫy, vay tiền thuê xe sang đến dự đám cưới, gồng mình cười nói để chứng minh 'không có anh, tôi vẫn ổn'", 
+        mediaType: "img", mediaSrc: "link_anh_ngay16.jpg", 
+        fbPos: "Trận gào khóc thảm hại hôm qua đã rút cạn sự bi lụy cuối cùng. Bạn chấp nhận mình là kẻ thua cuộc trong tình yêu để bắt đầu quên. Tích cực tăng!", 
+        fbNeg: "Chiếc mặt nạ gồng gánh hôm qua làm bạn kiệt sức lịm đi khi về nhà. Hôm nay bạn nhận ra mình chỉ là một kẻ thảm hại đáng thương hại. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Gia đình bắt bạn đi xem thầy bái, làm lễ trừ tà vì cho rằng bạn bị 'ma nhập' chứ không phải bệnh tâm lý. Họ trói bạn lại để ép uống tàn nhang nước thánh.", 
+        pos: "Bộc phát toàn bộ sự phản kháng, cắn xé, đập phá bàn thờ để chạy trốn khỏi hủ tục dẫu bị coi là nghịch tử", 
+        neg: "Cười điên dại, há miệng nuốt hết thứ nước bẩn thỉu đó để họ vừa lòng, từ bỏ hoàn toàn việc đấu tranh", 
+        mediaType: "img", mediaSrc: "link_anh_ngay17.jpg", 
+        fbPos: "Sự nổi loạn phá phách hôm qua đã cứu bạn khỏi việc bị đầu độc. Dù gia đình từ mặt, bạn đã bảo vệ được lý trí của mình. Tích cực tăng!", 
+        fbNeg: "Việc nuốt tàn nhang hôm qua khiến hôm nay bạn bị ngộ độc tiêu hóa nặng. Sự cam chịu biến bạn thành một con rối mặc người ta thao túng. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bạn nuôi một chú mèo/chó nhỏ, nó là nguồn sống duy nhất. Nhưng nay nó bị ốm nặng, tiền chữa trị vượt quá khả năng của bạn.", 
+        pos: "Ôm nó khóc, đem nó đến trạm cứu hộ động vật, ký giấy từ bỏ quyền sở hữu để nó có cơ hội được người khác chữa trị", 
+        neg: "Ôm khư khư nó ở nhà, nhìn nó thoi thóp chết dần trong tay mình vì ích kỷ không muốn xa nó", 
+        mediaType: "img", mediaSrc: "link_anh_ngay18.jpg", 
+        fbPos: "Nỗi đau xé ruột khi vứt bỏ thú cưng hôm qua là sự hy sinh cao cả nhất. Nó được sống, còn bạn học được cách yêu thương không sở hữu. Tích cực tăng!", 
+        fbNeg: "Xác thú cưng lạnh ngắt hôm nay là minh chứng cho sự ích kỷ tàn độc của bạn. Ám ảnh tội lỗi này sẽ theo bạn xuống mồ. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bạn tìm thấy một lọ ma túy/chất kích thích của người quen bỏ quên. Bộ não trầm cảm của bạn gào thét đòi một lần 'phê pha' để thoát khỏi hiện tại thực tại.", 
+        pos: "Gói ghém nó ném thẳng xuống cống rãnh, tự vả vào mặt mình vài cái thật mạnh để tỉnh táo", 
+        neg: "Hút/Sử dụng nó ngay lập tức. Cảm giác lên mây tức thì sẽ đánh bay mọi ưu phiền", 
+        mediaType: "img", mediaSrc: "link_anh_ngay19.jpg", 
+        fbPos: "Cái tát nảy lửa hôm qua giữ cho bạn không bước một chân vào hố bùn nghiện ngập. Nỗi đau thực tại vẫn tốt hơn là ảo giác ma túy. Tích cực tăng!", 
+        fbNeg: "Cơn phê hôm qua qua đi, hôm nay 'vã' thuốc làm bạn vật vã như con chó dại. Cánh cửa địa ngục chính thức mở ra, bạn nghiện. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bác sĩ trị liệu kết luận: 'Trường hợp của bạn là mãn tính. Có thể bạn sẽ phải uống thuốc và sống chung với nỗi đau này cả đời, không bao giờ khỏi hẳn.'", 
+        pos: "Chấp nhận bản án tử hình tinh thần này. Thở dài: 'Cả đời thì cả đời, tàn phế cũng phải sống tiếp'", 
+        neg: "Nổi điên, chửi bác sĩ là lang băm lừa đảo, đập phá phòng khám vì không chấp nhận sự thật", 
+        mediaType: "img", mediaSrc: "link_anh_ngay20.jpg", 
+        fbPos: "Sự buông xuôi chấp nhận cái kết 'không có hậu' hôm qua lại là sự giải thoát lớn nhất. Bạn không còn ép mình phải 'khỏe lại như người bình thường' nữa. Tích cực tăng!", 
+        fbNeg: "Sự phủ nhận cuồng loạn hôm qua làm bạn tốn tiền đền bù phòng khám và mất đi người bác sĩ duy nhất dám nói thật. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Một người lạ trên xe bus nhìn thấy vết rạch chằng chịt trên tay bạn và buông lời bĩu môi: 'Đồ điên thích gây sự chú ý'.", 
+        pos: "Nhìn thẳng vào mắt họ, bình thản kéo áo che lại, không đáp trả một lời, coi họ như không khí", 
+        neg: "Kéo tay áo lên cao hơn, dí sát vết rạch vào mặt họ, gào thét dọa nạt để xem ai mới là kẻ phải sợ", 
+        mediaType: "img", mediaSrc: "link_anh_ngay21.jpg", 
+        fbPos: "Sự phớt lờ lạnh lùng hôm qua chứng tỏ vết sẹo không còn là nhược điểm để người khác công kích bạn được nữa. Tích cực tăng!", 
+        fbNeg: "Hành vi quá khích hôm qua khiến mọi người trên xe hoảng sợ và đuổi bạn xuống. Bạn tự chứng minh lời lăng mạ của họ là đúng. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Bạn vô tình làm hỏng một món đồ kỷ niệm cuối cùng của người thân đã khuất. Sợi dây liên kết tâm linh duy nhất đã đứt.", 
+        pos: "Quỳ xuống nhặt từng mảnh vỡ, khóc đến kiệt sức, rồi chấp nhận rằng: Người chết đã chết, mình phải bước tiếp", 
+        neg: "Dùng mảnh vỡ đó để rạch nát tay mình, đền mạng cho sự bất cẩn và lòng tôn kính tột đoan", 
+        mediaType: "img", mediaSrc: "link_anh_ngay22.jpg", 
+        fbPos: "Việc buông bỏ món kỷ vật hôm qua giúp bạn giải thoát khỏi sự ám ảnh của người chết. Kỷ niệm nằm trong tim, không nằm ở đồ vật. Tích cực tăng!", 
+        fbNeg: "Vết thương sâu hoắm hôm nay không mang người chết quay lại, nó chỉ kéo bạn gần hơn đến cái chết. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Cảm giác nghi ngờ bản thân (Imposter syndrome) lên đến đỉnh điểm. Mọi người đang tán dương một thành tựu nhỏ của bạn, nhưng bạn thấy mình là kẻ lừa đảo.", 
+        pos: "Ép miệng mỉm cười gượng gạo nói 'Cảm ơn', dẫu trong thâm tâm bạn thấy buồn nôn vì cho rằng mình không xứng đáng", 
+        neg: "Đứng lên bác bỏ, gào lên thóa mạ chính sản phẩm/thành tựu của mình là thứ rác rưởi để từ chối lời khen", 
+        mediaType: "img", mediaSrc: "link_anh_ngay23.jpg", 
+        fbPos: "Cái gật đầu miễn cưỡng hôm qua giữ lại cho bạn cơ hội thăng tiến cuối cùng. Đôi khi phải 'fake it till you make it' (giả vờ cho đến khi làm được). Tích cực tăng!", 
+        fbNeg: "Hành động hủy hoại thành quả hôm qua khiến mọi người choáng váng và tránh xa bạn vì nghĩ bạn có vấn đề thần kinh nghiêm trọng. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Hôm nay là ngày bạn phải đưa ra quyết định: Tiếp tục chiến đấu dù biết phía trước vẫn là địa ngục tăm tối, hay từ bỏ để được thanh thản?", 
+        pos: "Chọn sống. Sống một cách lay lắt, đầy sẹo, xấu xí và đớn đau, nhưng nhất quyết không nhượng bộ thần chết", 
+        neg: "Chọn buông xuôi. Nhắm mắt lại, thả mình rơi tự do xuống vực thẳm tâm lý, cắt đứt mọi kết nối", 
+        mediaType: "img", mediaSrc: "link_anh_ngay24.jpg", 
+        fbPos: "Lựa chọn sống tiếp đầy đau đớn hôm qua là lời tuyên chiến mạnh mẽ nhất với căn bệnh. Bạn là một chiến binh đầy thương tích nhưng bất diệt. Tích cực tăng!", 
+        fbNeg: "Sự buông xuôi hôm qua đã xóa sổ sự tồn tại của bạn. Hôm nay, bạn chỉ là một bóng ma vô tri trong chính cuộc đời mình. Tiêu cực tăng!" 
+    },
+    { 
+        text: "Ngày 25. Bạn nhìn chằm chằm vào bản thân trong gương. Con quái vật trầm cảm đứng ngay phía sau, thì thầm rằng nó sẽ ở bên bạn mãi mãi.", 
+        pos: "Nhếch mép cười cay đắng: 'Mày ở lại cũng được, tao sẽ quen với mày'. Bạn chấp nhận chung sống với quỷ dữ", 
+        neg: "Lấy búa đập nát tấm gương, đập nát hình ảnh của chính mình và gục ngã hoàn toàn", 
+        mediaType: "img", mediaSrc: "link_anh_ngay25.jpg", 
+        fbPos: "Việc thỏa hiệp với con quỷ hôm qua là cảnh giới cao nhất của sự sinh tồn. Cuộc chiến không kết thúc, nhưng bạn đã biết cách cầm vũ khí. Tích cực tăng!", 
+        fbNeg: "Tiếng gương vỡ hôm qua là dấu chấm hết. 25 ngày đọa đày kết thúc bằng việc bạn tự hủy diệt chính linh hồn mình. Tiêu cực tăng!" 
+    }
+];
+
+
+
+        function startMainStory() {
+            currentDay = 0;
+            show('story-screen');
+            renderDay();
+        }
+
+        function renderDay() {
+            if (currentDay >= 25) { showEnding(); return; }
+
+            let data = storyData[currentDay];
+            document.getElementById('day-counter').innerText = `Ngày ${currentDay + 1}/25`;
+            document.getElementById('story-context').innerText = data.text;
+
+            // Xử lý báo cáo kết quả ngày hôm trước từ ngày thứ 2 trở đi (currentDay > 0)
+            let fbBox = document.getElementById('prev-day-feedback');
+            if (currentDay > 0) {
+                let prevData = storyData[currentDay - 1];
+                if (lastChoiceType === 'pos') {
+                    fbBox.innerText = prevData.fbPos;
+                    fbBox.style.color = "#2e7d32";
+                    fbBox.style.backgroundColor = "#e8f5e9";
+                    fbBox.style.borderLeft = "5px solid #81c784";
+                } else {
+                    fbBox.innerText = prevData.fbNeg;
+                    fbBox.style.color = "#c62828";
+                    fbBox.style.backgroundColor = "#ffebee";
+                    fbBox.style.borderLeft = "5px solid #e57373";
+                }
+                fbBox.style.display = 'block';
+            } else {
+                fbBox.style.display = 'none';
+            }
+
+            // XÁO TRỘN ĐÁP ÁN NGẪU NHIÊN
+            let choices = [
+                { text: data.pos, type: 'pos' },
+                { text: data.neg, type: 'neg' }
+            ];
+            if (Math.random() > 0.5) { choices.reverse(); }
+
+            let btnA = document.getElementById('choice-a');
+            let btnB = document.getElementById('choice-b');
+
+            btnA.innerText = choices[0].text;
+            btnA.onclick = function() { makeChoice(choices[0].type); };
+
+            btnB.innerText = choices[1].text;
+            btnB.onclick = function() { makeChoice(choices[1].type); };
+
+            let mediaContainer = document.getElementById('story-media-container');
+            if(data.mediaType === 'video') {
+                mediaContainer.innerHTML = `<video controls><source src="${data.mediaSrc}" type="video/mp4"></video>`;
+            } else {
+                mediaContainer.innerHTML = `<img src="${data.mediaSrc}" alt="Ảnh minh họa" onerror="this.innerHTML='Chưa có ảnh'">`;
+            }
+
+            updateBars();
+        }
+
+        function makeChoice(type) {
+            lastChoiceType = type; // Lưu lại loại lựa chọn vừa ấn
+            if (type === 'pos') { posPoints += 4; } 
+            else { negPoints += 4; }
+            
+            currentDay++;
+            renderDay();
+        }
+
+        function updateBars() {
+            document.getElementById('pos-bar').style.width = posPoints + '%';
+            document.getElementById('neg-bar').style.width = negPoints + '%';
+        }
+
+      function showEnding() {
+    show('ending-screen');
+    let title = "", desc = "", mediaHtml = "";
+
+    // KẾT 1: SIÊU DARK - TIÊU CỰC CỰC CAO (Điểm Tích Cực dưới 30)
+    if (posPoints < 30) {
+        title = "ĐÁY ĐỊA NGỤC: TÀN HỦY TOÀN DIỆN 🖤";
+        desc = `Mọi ranh giới nhân tính đã sụp đổ hoàn toàn. ${player.pronoun} ${player.name} đã thua cuộc tuyệt đối trước con quái vật trầm cảm. Tâm trí ${player.pronoun} bị phân rã, không còn nhận thức được thực tại. Giờ đây, ${player.pronoun} chỉ là một cái xác sống vô tri, bị xích chặt tay chân trên chiếc giường biệt giam của trại tâm thần phân liệt vĩnh viễn. Không còn đau đớn, không còn hy vọng, không còn ai nhớ đến sự tồn tại của ${player.pronoun}. Thứ duy nhất còn sót lại là tiếng cười điên dại vang lên vô thức trong bóng tối hoang tàn...`;
+        mediaHtml = '<img src="link_anh_ket_1.jpg" alt="Trại tâm thần biệt giam">';
+    } 
+    // KẾT 2: DARK - TIÊU CỰC CAO (Điểm Tích Cực từ 30 đến 55)
+    else if (posPoints <= 55) {
+        title = "SỐNG MÒN: BẢN ÁN GIAM CẦM KHÔNG GIAN 🪦";
+        desc = `${player.pronoun} ${player.name} sống sót qua 25 ngày, nhưng cái giá phải trả là toàn bộ linh hồn. Để đổi lấy sự bình yên giả tạo, ${player.pronoun} phải lạm dụng những liều thuốc an thần cực nặng liều cao mỗi ngày. ${player.pronoun} mất hoàn toàn khả năng khóc, cười, hay cảm nhận tình yêu, biến thành một cỗ máy sinh học vô cảm. Gia đình, bạn bè, tương lai... tất cả đã quay lưng vứt bỏ ${player.pronoun}. ${player.pronoun} giam mình trong căn phòng tối, vật vờ như một bóng ma, cô độc gặm nhấm sự trống rỗng cho đến ngày tim ngừng đập.`;
+        mediaHtml = '<img src="link_anh_ket_2.jpg" alt="Căn phòng trống rỗng và thuốc an thần">';
+    } 
+    // KẾT 3: BITTERSWEET - TÍCH CỰC KHÁ (Điểm Tích Cực từ 56 đến 75)
+    else if (posPoints <= 75) {
+        title = "CHIẾN BINH ĐẦY SẸO: SỐNG CHUNG VỚI LŨ 🩸";
+        desc = `Cuộc chiến diễn ra vô cùng trầy da tróc vảy. ${player.pronoun} ${player.name} bước ra khỏi 25 ngày đọa đày với một cơ thể và linh hồn chằng chịt những vết thương rớm máu. Con quỷ trầm cảm vẫn đứng ngay sau lưng, liên tục thì thầm và sẵn sàng kéo ${player.pronoun} xuống vực bất cứ lúc nào. Nhưng ${player.pronoun} đã học được cách chấp nhận đau đớn để bước đi lay lắt. Cuộc đời của ${player.pronoun} không có màu hồng, nó là một màu xám xịt của tro tàn, nhưng ít nhất, ${player.pronoun} vẫn đang làm chủ được hơi thở của chính mình.`;
+        mediaHtml = '<img src="link_anh_ket_3.jpg" alt="Bước đi trong mưa giông đầy vết sẹo">';
+    } 
+    // KẾT 4: TRUE SURVIVAL - TÍCH CỰC CỰC CAO (Điểm Tích Cực trên 75)
+    else {
+        title = "KHẢI HOÀN TRONG ĐÁU ĐỚN: KẺ SỐNG SÓT BẤT DIỆT ⚔️";
+        desc = `Thật điên rồ! Đi qua những tầng địa ngục tàn khốc nhất, ${player.pronoun} ${player.name} đã đạp lên đầu thần chết để đứng dậy. ${player.pronoun} không trở lại làm một kẻ ngây thơ, yếu đuối như xưa, mà tái sinh thành một chiến binh gai góc, lạnh lùng. ${player.pronoun} chấp nhận bóng tối và căn bệnh mãn tính như một phần vương miện của mình, nhếch mép cười ngạo nghễ trước mọi nghịch cảnh. ${player.pronoun} đã tự do, một sự tự do tuyệt đối được đánh đổi bằng máu, nước mắt và ý chí sắt đá!`;
+        mediaHtml = '<img src="link_anh_ket_4.jpg" alt="Đứng trên đỉnh cao ngạo nghễ trong bóng tối">';
+    }
+
+    document.getElementById('ending-title').innerText = title;
+    document.getElementById('ending-desc').innerText = desc;
+    document.getElementById('ending-media').innerHTML = mediaHtml;
+}
+        function showCredits() {
+            document.getElementById('ending-screen').classList.add('fade-out');
+            setTimeout(() => { show('credits-screen'); }, 2000);
+        }
+    </script>
+</body>
+</html>
